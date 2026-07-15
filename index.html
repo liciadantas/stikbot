@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Stikbot Legends 3DS</title>
+<meta name="viewport" content="width=320, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: sans-serif;
+  background: #1e272e;
+  color: #ffffff;
+  width: 320px;
+  overflow: hidden;
+}
+
+/* 3DS TOP SCREEN (240px Height Lock) */
+.top-screen {
+  width: 320px;
+  height: 240px;
+  background: #2c3e50;
+  border-bottom: 3px solid #f1c40f;
+  padding: 4px;
+  text-align: center;
+  position: relative;
+}
+
+#world-canvas {
+  border: 2px solid #111;
+  display: block;
+  margin: 0 auto;
+}
+
+.top-ui-overlay {
+  background: rgba(44, 62, 80, 0.9);
+  font-size: 10px;
+  padding: 3px;
+  text-align: left;
+  border-bottom: 1px solid #7f8c8d;
+}
+
+.dialogue-box {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  width: 304px;
+  height: 70px;
+  background: rgba(15, 23, 42, 0.95);
+  border: 2px solid #f1c40f;
+  border-radius: 4px;
+  padding: 6px;
+  text-align: left;
+  z-index: 100;
+}
+
+.dialogue-title {
+  font-size: 10px;
+  color: #f1c40f;
+  font-weight: bold;
+  margin-bottom: 2px;
+}
+
+.dialogue-text {
+  font-size: 10px;
+  color: #fff;
+  line-height: 12px;
+}
+
+.battle-arena {
+  margin-top: 4px;
+  background: #111;
+  border: 2px solid #e74c3c;
+  padding: 4px;
+  height: 125px;
+}
+
+.hp-bar-container {
+  background: #555;
+  width: 100%;
+  height: 10px;
+  margin: 2px 0;
+}
+
+.hp-bar {
+  background: #2ecc71;
+  height: 100%;
+  width: 100%;
+}
+
+.battle-text {
+  font-size: 10px;
+  color: #f1c40f;
+  margin-top: 4px;
+}
+
+/* TOP SCREEN FIG DISP MATRIX FRAME */
+#model-viewer-viewport {
+  width: 310px;
+  height: 185px;
+  background: #0f172a;
+  margin: 0 auto;
+  border: 2px solid #334155;
+  border-radius: 4px;
+  position: relative;
+}
+
+.ascii-box-render {
+  font-family: monospace;
+  font-size: 13px;
+  line-height: 14px;
+  white-space: pre;
+  margin-top: 25px;
+  color: #2ecc71;
+  font-weight: bold;
+}
+
+/* 3DS BOTTOM TOUCH SCREEN (240px Height Lock) */
+.bottom-screen {
+  width: 320px;
+  height: 240px;
+  background: #1a252f;
+  padding: 6px;
+  text-align: center;
+}
+
+h2 {
+  font-size: 11px;
+  margin: 1px 0;
+  color: #f1c40f;
+}
+
+.circle-pad-graphic {
+  width: 76px;
+  height: 76px;
+  background: #475569;
+  border: 3px solid #64748b;
+  border-radius: 50%;
+  margin: 6px auto;
+  position: relative;
+  box-shadow: inset 0 0 10px #1e293b;
+}
+
+.circle-pad-nub {
+  width: 34px;
+  height: 34px;
+  background: #94a3b8;
+  border: 2px solid #cbd5e1;
+  border-radius: 50%;
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.4);
+}
+
+.squad-table {
+  width: 310px;
+  margin: 2px auto;
+  border-collapse: collapse;
+  background: #111;
+}
+
+.squad-table td {
+  border: 1px solid #444;
+  padding: 2px 4px;
+  font-size: 9px;
+  text-align: left;
+  width: 50%;
+}
+
+.selected-bot-row {
+  background: #2980b9 !important;
+  color: #fff;
+}
+
+.btn {
+  display: block;
+  width: 96%;
+  margin: 3px auto;
+  font-size: 11px;
+  font-weight: bold;
+  padding: 5px;
+  background: #e67e22;
+  color: white;
+  border: 1px solid #d35400;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.btn:disabled {
+  background: #7f8c8d !important;
+  border-color: #555 !important;
+  opacity: 0.6;
+}
+</style>
+</head>
+<body>
+
+<!-- TOP SCREEN VISUALS -->
+<div class="top-screen">
+  
+  <div id="world-visuals">
+    <div class="top-ui-overlay">
+      💰 <span id="coins-display">40</span> | 📍 <span id="loc-tag" style="color:#f1c40f;">City Center</span> | 🕒 <b id="clock-tag" style="color:#57cc99;">12:00 PM</b>
+    </div>
+    <canvas id="world-canvas" width="310" height="185"></canvas>
+    
+    <div class="dialogue-box" id="npc-talk-window" style="display: none;">
+      <div class="dialogue-title" id="npc-talk-title">NPC NAME</div>
+      <div class="dialogue-text" id="npc-talk-text">Dialogue Text...</div>
+    </div>
+  </div>
+
+  <!-- CHARACTER MODEL VIEWER VIEWPORT (TOP SCREEN OVERLAY) -->
+  <div id="model-viewer-viewport" style="display: none;">
+    <div class="top-ui-overlay" style="color: #f1c40f; font-weight: bold;">
+      📐 STIKBOT MODEL LAB: <span id="viewer-bot-name">Figure</span>
+    </div>
+    <div class="ascii-box-render" id="ascii-model-frame"></div>
+    <div style="font-size:9px; position:absolute; bottom:4px; width:100%; text-align:center; color:#94a3b8;" id="viewer-cosmetic-tags">
+      Paint: None | Aura: None
+    </div>
+  </div>
+
+  <!-- Battle Arena Screen Layout -->
+  <div id="battle-visuals" style="display: none;">
+    <h1 id="battle-header">⚔️ ARENA IN PROGRESS</h1>
+    <div class="battle-arena">
+      <div style="font-size: 10px; text-align: left;">
+        🤖 <b id="p-battle-name">Player</b> (Lv <span id="player-bot-lv">1</span>) <span id="boost-tag" style="color:#f1c40f; display:none;">[BOOSTED]</span>
+        <div class="hp-bar-container"><div id="player-hp" class="hp-bar"></div></div>
+        
+        😈 <span id="enemy-name">Enemy</span> (Lv <span id="enemy-bot-lv">1</span>)
+        <div class="hp-bar-container"><div id="enemy-hp" class="hp-bar" style="background: #e74c3c;"></div></div>
+      </div>
+      <div id="battle-log" class="battle-text">Ready...</div>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM SCREEN CONTROLS -->
+<div class="bottom-screen">
+  
+  <!-- Map Exploration UI layout Frame -->
+  <div id="world-controls">
+    <h2>🕹️ USE 3DS CIRCLE PAD / ARROWS TO EXPLORE</h2>
+    
+    <div class="circle-pad-graphic">
+      <div class="circle-pad-nub" id="hardware-js-nub"></div>
+    </div>
+    
+    <button class="btn" style="background:#f1c40f; color:#111; width:50%; margin: 2px auto;" onclick="openMenuSub()">🎒 Open Backpack Bag</button>
+    <div style="font-size: 9px; margin-top:1px; color:#57cc99; font-weight:bold;" id="drone-status-txt">Drone Radar: Scanning airspace...</div>
+    <table class="squad-table" id="squad-mini-table"></table>
+  </div>
+
+  <!-- Dialogue Control Screen Overlay -->
+  <div id="talk-controls" style="display: none;">
+    <h2>Speech Control Unit</h2>
+    <button class="btn" id="talk-primary-action-btn" style="background: #2ecc71; margin-top:20px; padding:15px;" onclick="advanceDialogue()">Advance text</button>
+    <button class="btn" style="background: #7f8c8d;" onclick="closeDialogueWindow()">🏃 Leave Conversation</button>
+  </div>
+
+  <!-- Menu Overlay Bag Drawer -->
+  <div id="menu-controls" style="display:none;">
+    <h2>🎒 TRAINER MENU BAG</h2>
+    <button class="btn" style="background:#1abc9c;" onclick="openShopMenu()">🛒 Buy Battle Items Shop</button>
+    <button class="btn" style="background:#34495e;" onclick="openCustomMenu()">🎨 Customize Active Figures</button>
+    <button class="btn" style="background:#7f8c8d;" onclick="openFusionMenu()">⚛️ Star Fusion Upgrade Lab</button>
+    <button class="btn" style="background:#9b59b6;" onclick="openBountyMenu()">🎯 Rematch Quest Board</button>
+    <button class="btn" style="background:#ba8b02;" onclick="openTrophyMenu()">🏆 Hall of Fame Trophies</button>
+    <button class="btn btn-tourney" style="background:#f1c40f; color:#222;" onclick="openTourneyMenu()">🏆 Championship Arena Ladder</button>
+    
+    <table style="width:96%; margin:auto;"><tr>
+      <td><button class="btn" style="background:#27ae60; margin:0;" onclick="manualSaveGame()">💾 Save Game</button></td>
+      <td><button class="btn" style="background:#c0392b; margin:0;" onclick="resetSaveGame()">🗑️ Wipe Data</button></td>
+    </tr></table>
+    
+    <button class="btn" style="background:#e74c3c; margin-top:4px;" onclick="closeMenuSub()">❌ Resume Exploration Map</button>
+  </div>
+
+  <!-- Gacha Capsule Machine Room -->
+  <div id="gacha-controls" style="display: none;">
+    <h2>🎰 BLIND BOX CAPSULE DISPENSER</h2>
+    <div style="background: #111; border: 2px solid #555; height: 90px; width: 90%; margin: 6px auto; border-radius: 6px;">
+      <div id="gacha-capsule" class="capsule-prop">📦</div>
+      <div id="gacha-text" style="font-size: 11px; margin-top: 8px; font-weight: bold;">Machine ready.</div>
+    </div>
+    <button class="btn" id="gacha-roll-btn" style="background:#f39c12; font-size:14px; padding:10px;" onclick="rollBlindBoxCapsule()">💰 Insert 10 Coins</button>
+    <button class="btn" style="background:#7f8c8d;" onclick="closeGachaMenu()">⬅️ Step Away</button>
+  </div>
+
+  <!-- Customization Controls -->
+  <div id="custom-controls" style="display: none;">
+    <h2>🎨 Customization Panel</h2>
+    <table style="width:100%; border-collapse:collapse;">
+      <tr>
+        <td><button class="btn" style="background:#3498db; margin:2px;" onclick="renameBot()">✏️ Rename</button></td>
+        <td><button class="btn" style="background:#4b6584; margin:2px;" onclick="loadAndDisplayModelViewer()">🤖 View Model</button></td>
+      </tr>
+      <tr>
+        <td colspan="2"><button class="btn" style="background:#9b59b6;" onclick="openCosmeticsMenu()">✨ Paint & Aura Room</button></td>
+      </tr>
+      <tr>
+        <td colspan="2"><button class="btn" style="background:#1abc9c;" onclick="openChipsMenu()">⚙️ Install Mod Chips Lab</button></td>
+      </tr>
+    </table>
+    <button class="btn" id="evolve-action-btn" style="background:#d35400; border: 1px solid #fff; display:none;" onclick="executeFigureEvolution()">🧬 EVOLVE FIGURE (Requires Lv 5)</button>
+    <button class="btn" id="hof-action-btn" style="background:#ba8b02; border: 1px solid #fff; display:none;" onclick="inductIntoHallOfFame()">🏆 INDUCT INTO HALL OF FAME</button>
+    <table style="width:96%; margin:auto;"><tr>
+      <td><button class="btn" style="background:#2ecc71;" onclick="upgradeStat('hp')">❤️ HP (+15)</button></td>
+      <td><button class="btn" style="background:#e74c3c;" onclick="upgradeStat('atk')">💥 ATK (+3)</button></td>
+    </tr></table>
+    <button class="btn" style="background:#7f8c8d;" onclick="closeCustomMenu()">⬅️ Back</button>
+  </div>
+
+  <!-- MODEL VIEWER TOUCH BACK CLOSURES SYSTEM LAYER -->
+  <div id="model-viewer-controls" style="display: none;">
+    <h2>📐 Custom Model Viewer Engine Active</h2>
+    <div style="font-size:10px; margin: 15px auto; width:90%; color:#cbd5e1; line-height:14px; text-align:left; background:#111; padding:6px; border:1px solid #444;">
+      Your Stikbot's physical joint frame matrix profile is displayed on the top screen viewport! Paint and Aura updates render on the model configuration in real-time.
+    </div>
+    <button class="btn" style="background:#7f8c8d; padding:10px;" onclick="closeModelViewer()">⬅️ Close Viewport Stage</button>
+  </div>
+
+  <!-- Hardware Mod Chips Lab Matrix Panel -->
+  <div id="chips-controls" style="display: none;">
+    <h2>⚙️ Mod Chip Core Integration Matrix</h2>
+    <button class="btn" style="background:#c0392b;" onclick="installModificationChip('Vampire')">🧛 Vampire Core (10c) [20% Leech]</button>
+    <button class="btn" style="background:#2980b9;" onclick="installModificationChip('Shield')">🛡️ Iron Shield Plate (10c) [-4 Dmg Taken]</button>
+    <button class="btn" style="background:#8e44ad;" id="synthesis-lab-btn" onclick="openSynthesisPanel()">⚛️ ENTER OVERDRIVE SYNTHESIS LAB</button>
+    <button class="btn" style="background:#7f8c8d;" onclick="closeChipsMenu()">⬅️ Back</button>
+  </div>
+
+  <!-- Specialty Advanced Overdrive Synthesis Subview -->
+  <div id="synthesis-controls" style="display: none;">
+    <h2>⚛️ Core Modification Synthesis</h2>
+    <div style="font-size:9px; background:#111; padding:4px; margin-bottom:4px; text-align:left; color:#cbd5e1;" id="synthesis-status-txt">Checking system prerequisites...</div>
+    <button class="btn" style="background:#d35400;" id="synth-vamp-btn" onclick="synthesizeEvolvedChip('🩸 Vampire Overdrive Matrix')">🩸 Fuse Vampire Overdrive Matrix (20c)</button>
+    <button class="btn" style="background:#27ae60;" id="synth-shield-btn" onclick="synthesizeEvolvedChip('🌵 Thorn Spiked Aegis Shell')">🌵 Fuse Thorn Spiked Aegis Shell (20c)</button>
+    <button class="btn" style="background:#7f8c8d;" onclick="closeSynthesisPanel()">⬅️ Back to Matrix</button>
+  </div>
+
+  <!-- Bounty Quest Board Menu View -->
+  <div id="bounty-controls" style="display: none;">
+    <h2>🎯 Active Bounty Rematch Targets</h2>
+    <button class="btn" style="background:#d35400;" id="bounty-btn-0" onclick="startBountyBattle(0)">🔥 Rematch: Dan [Reward: 40c]</button>
+    <button class="btn" style="background:#2980b9;" id="bounty-btn-1" onclick="startBountyBattle(1)">💧 Rematch: Sailor [Reward: 60c]</button>
+    <button class="btn" style="background:#7f8c8d;" onclick="closeBountyMenu()">⬅️ Back</button>
+  </div>
+
+  <!-- Hall of Fame Trophy Case View -->
+  <div id="trophy-controls" style="display: none;">
+    <h2>🏆 Legendary Hall of Fame Case</h2>
+    <div id="trophy-list" style="font-size: 10px; background:#111; padding:6px; height:120px; overflow-y:auto; text-align:left; border:1px solid #444; margin-bottom:4px;"></div>
+    <button class="btn" style="background:#7f8c8d;" onclick="closeTrophyMenu()">⬅️ Back</button>
+  </div>
+
+  <!-- Paint & Aura Room Sub-Menu -->
+  <div id="cosmetics-controls" style="display: none;">
+    <h2>✨ Visual Customizer Shop</h2>
+    <button class="btn" style="background:#cbd5e1; color:#111;" onclick="applyCosmetic('paint')">✨ Chrome Paint Job (15c) [HP+10]</button>
+    <button class="btn" style="background:#9b59b6;" onclick="applyCosmetic('aura')">🌟 Cosmic Aura Effect (25c) [ATK+2]</button>
+    <button class="btn" style="background:#7f8c8d;" onclick="closeCosmeticsMenu()">⬅️ Back</button>
+  </div>
+
+  <!-- Fusion Lab Controls -->
+  <div id="fusion-controls" style="display: none;">
+    <h2>⚛️ Select Figure to Sacrifice</h2>
+    <div id="fusion-list"></div>
+    <button class="btn" style="background:#7f8c8d;" onclick="closeFusionMenu()">⬅️ Back</button>
+  </div>
+
+  <!-- Item Shop Menu -->
+  <div id="shop-controls" style="display: none;">
+    <h2>🛒 Store Counter</h2>
+    <table style="width:96%; margin:auto;"><tr>
+      <td><button class="btn" style="background:#2ecc71;" onclick="buyItem('potion')">🧪 Potion (15c)</button></td>
+      <td><button class="btn" style="background:#f1c40f; color:#222;" onclick="buyItem('boost')">⚡ Boost (20c)</button></td>
+    </tr></table>
+    <button class="btn" style="background:#7f8c8d;" onclick="closeShopMenu()">⬅️ Back</button>
+  </div>
+
+  <!-- Tournament Bracket Menu -->
+  <div id="tourney-controls" style="display: none;">
+    <h2>🏆 Select Your Tournament Match</h2>
+    <button class="btn" style="background:#2ecc71;" id="boss-btn-0" onclick="startBattle(true, 0)">1. Bro-Bot (Fire)</button>
+    <button class="btn" style="background:#3498db;" id="boss-btn-1" onclick="startBattle(true, 1)">2. Captain Splash (Water)</button>
+    <button class="btn" style="background:#9b59b6;" id="boss-btn-2" onclick="startBattle(true, 2)">3. TITAN MECH (Leaf)</button>
+    <button class="btn" style="background:#7f8c8d;" onclick="closeTourneyMenu()">⬅️ Back</button>
+  </div>
+
+  <!-- Battle Controls -->
+  <div id="battle-controls" style="display: none;">
+    <h2>Fight!</h2>
+    <table style="width:100%; border-collapse:collapse;">
+      <tr>
+        <td><button class="btn btn-attack" id="atk-btn-1" onclick="processSignatureMove(1, 0)"></button></td>
+        <td><button class="btn btn-attack" id="atk-btn-2" onclick="processSignatureMove(1.4, 1)"></button></td>
+      </tr>
+      <tr>
+        <td><button class="btn btn-attack" id="atk-btn-3" onclick="processSignatureMove(2, 1)"></button></td>
+        <td><button class="btn btn-attack" id="atk-btn-4" style="background:#d35400;" onclick="processSignatureMove(3, 2)"></button></td>
+      </tr>
+      <tr>
+        <td colspan="2">
+          <table style="width:100%;"><tr>
+            <td><button class="btn btn-attack" style="background:#9b59b6; margin:0;" onclick="openMidBattleSwapMenu()">🔄 Swap Bot</button></td>
+            <td><button class="btn btn-attack" style="background:#1abc9c; margin:0;" onclick="openBattleItems()">🧪 Item bag</button></td>
+          </tr></table>
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- Mid-Battle Swap Menu Interface -->
+  <div id="battle-swap-controls" style="display: none;">
+    <h2>🔄 Tag Team: Select Next Stikbot</h2>
+    <div id="battle-swap-list"></div>
+    <button class="btn" style="background:#7f8c8d; margin-top:8px;" onclick="closeMidBattleSwapMenu()">⬅️ Back to Fight</button>
+  </div>
+
+  <!-- Mid-Battle Items Sub-Menu -->
+  <div id="battle-item-controls" style="display: none;">
+    <h2>Select Bag Item</h2>
+    <button class="btn" style="background:#2ecc71;" onclick="useBattleItem('potion')">🧪 Drink Potion (<span id="battle-potions-qty">0</span>)</button>
+    <button class="btn" style="background:#f1c40f; color:#222;" onclick="useBattleItem('boost')">⚡ Use Boost (<span id="battle-boosts-qty">0</span>)</button>
+    <button class="btn" style="background:#7f8c8d;" onclick="closeBattleItems()">⬅️ Back</button>
+  </div>
+  
+</div>
+
+<script>
+var tileSize = 16; var mapWidth = 20; var mapHeight = 12;
+var currentAreaName = "City Center"; 
+
+var mapGridArea1 = [
+  [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3],
+  [3,0,0,0,0,3,1,1,1,1,1,1,3,0,0,0,0,0,0,3],
+  [3,0,2,0,0,3,1,0,0,0,6,1,3,0,0,2,0,0,0,3], 
+  [3,1,1,1,1,1,1,0,0,0,0,1,1,1,1,1,1,1,1,1], 
+  [3,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,1,3],
+  [3,1,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,0,1,3],
+  [3,1,1,1,1,1,1,0,0,0,0,1,1,1,1,1,1,1,1,1], 
+  [3,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,1,3],
+  [3,0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,0,1,3],
+  [3,0,2,0,0,0,1,0,0,0,0,1,0,0,0,2,0,0,1,3],
+  [3,3,3,3,3,3,1,1,1,1,1,1,3,3,3,3,3,3,3,3],
+  [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3]
+];
+
+var mapGridArea2 = [
+  [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3],
+  [3,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,3],
+  [3,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,3],
+  [1,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,3], 
+  [3,5,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,5,3,3],
+  [3,5,3,4,4,4,4,4,4,4,4,4,4,4,4,4,3,5,3,3],
+  [1,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,3], 
+  [3,5,3,4,4,4,4,4,4,4,4,4,4,4,4,4,3,5,3,3],
+  [3,5,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,5,3,3],
+  [3,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,3],
+  [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3],
+  [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3]
+];
+
+var activeWorldGrid = mapGridArea1;
+var playerPos = { x: 2, y: 3 };
+var safeReturnPos = { x: 2, y: 3 };
+
+var pickupsArea1 = [
+  { id: "p1", x: 1, y: 1, type: "coins", amount: 25, collected: false, timeNeeded: "Any" },
+  { id: "p2", x: 11, y: 4, type: "boost", amount: 1, collected: false, timeNeeded: "Any" },
+  { id: "p_night1", x: 18, y: 4, type: "coins", amount: 100, collected: false, timeNeeded: "Night" }
+];
+var pickupsArea2 = [
+  { id: "p3", x: 9, y: 3, type: "coins", amount: 50, collected: false, timeNeeded: "Any" },
+  { id: "p4", x: 18, y: 9, type: "potion", amount: 1, collected: false, timeNeeded: "Any" }
+];
+var activePickups = pickupsArea1;
+
+var mapDroneDrop = { x: -1, y: -1, active: false, contents: null };
+var stepCountTracker = 0;
+
+var npcsArea1 = [
+  { x: 8, y: 3, defeated: false, name: "Street Duelist Dan", dialogue: ["Yo! You think your Stikbots are tough?", "I challenge you to a standard Jump City street duel!", "Prepare yourself!"], mode: "fight" },
+  { x: 14, y: 6, defeated: false, name: "Bargain Bob", dialogue: ["Hey kid, look what I found in the gutter!", "Tell you what, if you bring me 50 gold coins, I'll let you have it.", "Do we have a deal?"], mode: "quest_coins", cost: 50, claimed: false },
+  { x: 4, y: 8, defeated: false, name: "Sensei Stik", dialogue: ["Greetings, young toy combatant.", "To earn my legendary status respect, you must level up your active Stikbot to Level 2 first!", "Come back when you are trained."], mode: "quest_level" }
+];
+var npcsArea2 = [
+  { x: 10, y: 6, defeated: false, name: "Sailor Sailor", dialogue: ["Arrr! Stikbots are excellent ocean crew companions!", "Let's see if your element moves can handle the tide!"], mode: "fight" }
+];
+var activeNpcTrainers = npcsArea1;
+
+var botPool = [
+  { name: "Basic Red", type: "Fire", rarity: "Common" },
+  { name: "Basic Blue", type: "Water", rarity: "Common" },
+  { name: "Basic Green", type: "Leaf", rarity: "Common" },
+  { name: "Neon Shadow", type: "Fire", rarity: "Rare" },
+  { name: "Raptor Dino", type: "Leaf", rarity: "Rare" },
+  { name: "Cyber Mech", type: "Water", rarity: "Rare" },
+  { name: "GOLDEN TITAN", type: "Fire", rarity: "Legendary" }
+];
+
+var elementalMoves = {
+  Fire: [{ name: "👊 Punch" }, { name: "🔥 Ignite" }, { name: "💥 Melt Smash" }, { name: "🧬 IGNITED FINISHER" }],
+  Water: [{ name: "👊 Punch" }, { name: "💧 Surge" }, { name: "🌊 Vortex" }, { name: "🧬 SHATTERED TSUNAMI" }],
+  Leaf: [{ name: "👊 Punch" }, { name: "🌿 Vine Lash" }, { name: "🍃 Thorn Shred" }, { name: "🧬 ECLIPSED OVERGROWTH" }]
+};
+
+var trainer = {
+  level: 1, coins: 40, activeBotIndex: 0, badges: 0, potions: 1, boosts: 0, gameHour: 12, arcadeStreak: 0,
+  myBots: [ 
+    { name: "Basic Red", type: "Fire", rarity: "Common", lv: 1, xp: 0, nickname: "Basic Red", hpBonus: 0, atkBonus: 0, points: 2, stars: 1, equippedChip: "None", currentHpState: -1, paintJob: "None", auraEffect: "None", evolvedState: false } 
+  ],
+  hallOfFame: []
+};
+
+var bountyBoardList = [
+  { name: "Elite Dan Rematch", type: "Fire", payout: 40, baseLv: 4, processed: false },
+  { name: "Captain Sailor Rematch", type: "Water", payout: 60, baseLv: 6, processed: false }
+];
+
+var tournamentBosses = [
+  { name: "Boss: Bro-Bot", type: "Fire", lv: 3, hpBonus: 40, reward: 50 },
+  { name: "Boss: Capt. Splash", type: "Water", lv: 6, hpBonus: 80, reward: 100 },
+  { name: "Boss: TITAN MECH", type: "Leaf", lv: 10, hpBonus: 150, reward: 500 }
+];
+
+var inBattle = false; var isBossMatch = false; var isArcadeMatch = false; var isBountyMatch = false; var isWildShrubMatch = false; var currentBossIndex = 0; var activeBountyIdx = -1;
+var playerMaxHP = 100; var playerCurHP = 100; var enemyMaxHP = 100; var enemyCurHP = 100; var activeEnemy = null; var isAttackBoosted = false;
+var activeNpcTalk = null; var activeNpcIndex = -1; var dialogueLineTracker = 0;
+var canvas, ctx;
+
+window.onload = function() {
+  canvas = document.getElementById("world-canvas"); 
+  if (canvas) { ctx = canvas.getContext("2d"); }
+  
+  if (!trainer.myBots || trainer.myBots.length === 0) {
+    trainer.myBots = [ { name: "Basic Red", type: "Fire", rarity: "Common", lv: 1, xp: 0, nickname: "Basic Red", hpBonus: 0, atkBonus: 0, points: 2, stars: 1, equippedChip: "None", currentHpState: -1, paintJob: "None", auraEffect: "None", evolvedState: false } ];
+  }
+  if (!trainer.hallOfFame) trainer.hallOfFame = [];
+  
+  loadGameProgress(); 
+  renderWorldMap(); 
+  update();
+
+  window.addEventListener('keydown', function(event) {
+    var key = event.key;
+    var nub = document.getElementById("hardware-js-nub");
+    if(document.getElementById("world-controls").style.display === "none") return; 
+
+    if (key === "ArrowUp") { 
+      movePlayer(0, -1); 
+      if(nub) { nub.style.top = "4px"; nub.style.left = "18px"; setTimeout(resetNubGraphic, 150); }
+    }
+    else if (key === "ArrowDown") { 
+      movePlayer(0, 1); 
+      if(nub) { nub.style.top = "32px"; nub.style.left = "18px"; setTimeout(resetNubGraphic, 150); }
+    }
+    else if (key === "ArrowLeft") { 
+      movePlayer(-1, 0); 
+      if(nub) { nub.style.top = "18px"; nub.style.left = "4px"; setTimeout(resetNubGraphic, 150); }
+    }
+    else if (key === "ArrowRight") { 
+      movePlayer(1, 0); 
+      if(nub) { nub.style.top = "18px"; nub.style.left = "32px"; setTimeout(resetNubGraphic, 150); }
+    }
+  });
+};
+
+function resetNubGraphic() {
+  var nub = document.getElementById("hardware-js-nub");
+  if(nub) { nub.style.top = "18px"; nub.style.left = "18px"; }
+}
+
+/* --- LOCALSTORAGE SAVING --- */
+function autoSaveGame() {
+  try {
+    var c1Arr = []; for(var i=0; i<pickupsArea1.length; i++) { c1Arr.push(pickupsArea1[i].collected); }
+    var c2Arr = []; for(var j=0; j<pickupsArea2.length; j++) { c2Arr.push(pickupsArea2[j].collected); }
+    var n1Arr = []; for(var k=0; k<npcsArea1.length; k++) { n1Arr.push(npcsArea1[k].defeated); }
+    var n2Arr = []; for(var m=0; m<npcsArea2.length; m++) { n2Arr.push(npcsArea2[m].defeated); }
+    var saveData = { trainer: trainer, currentAreaName: currentAreaName, playerPos: playerPos, c1: c1Arr, c2: c2Arr, n1: n1Arr, n2: n2Arr };
+    localStorage.setItem("StikbotLegends2_SaveFile", JSON.stringify(saveData));
+  } catch(e) {}
+}
+function manualSaveGame() { autoSaveGame(); alert("💾 Game Saved!"); }
+
+function loadGameProgress() {
+  try {
+    var rawFile = localStorage.getItem("StikbotLegends2_SaveFile"); if (!rawFile) return;
+    var parsed = JSON.parse(rawFile); if(!parsed || !parsed.trainer) return;
+    trainer = parsed.trainer; currentAreaName = parsed.currentAreaName; playerPos = parsed.playerPos;
+    if (!trainer.hallOfFame) trainer.hallOfFame = [];
+    
+    // SERVER-HANDSHAKE STORAGE CORRECTION
+    if(trainer.myBots && trainer.myBots[0]) {
+      if(trainer.myBots[0].currentHpState === undefined) trainer.myBots[0].currentHpState = -1;
+    }
+
+    if (currentAreaName === "Beach Docks") { activeWorldGrid = mapGridArea2; activePickups = pickupsArea2; activeNpcTrainers = npcsArea2; } 
+    else { activeWorldGrid = mapGridArea1; activePickups = pickupsArea1; activeNpcTrainers = npcsArea1; }
+    for(var i=0; i<pickupsArea1.length; i++) { if(parsed.c1 && parsed.c1[i] !== undefined) pickupsArea1[i].collected = parsed.c1[i]; }
+    for(var j=0; j<pickupsArea2.length; j++) { if(parsed.c2 && parsed.c2[j] !== undefined) pickupsArea2[j].collected = parsed.c2[j]; }
+    for(var k=0; k<npcsArea1.length; k++) { if(parsed.n1 && parsed.n1[k] !== undefined) npcsArea1[k].defeated = parsed.n1[k]; }
+    for(var m=0; m<npcsArea2.length; m++) { if(parsed.n2 && parsed.n2[m] !== undefined) npcsArea2[m].defeated = parsed.n2[m]; }
+  } catch(e) {}
+}
+
+function isItNightTime() { return (trainer.gameHour >= 18 || trainer.gameHour < 6); }
+
+function triggerDroneDrop() {
+  var validSpot = false; var rx = 0, ry = 0;
+  for(var attempts=0; attempts<50; attempts++) {
+    rx = Math.floor(Math.random() * (mapWidth - 2)) + 1; ry = Math.floor(Math.random() * (mapHeight - 2)) + 1;
+    var tile = activeWorldGrid[ry][rx]; if(tile === 0 || tile === 1 || tile === 5) { validSpot = true; break; }
+  }
+  if(validSpot) {
+    mapDroneDrop.x = rx; mapDroneDrop.y = ry; mapDroneDrop.active = true;
+    var roll = Math.random();
+    if(roll < 0.4) mapDroneDrop.contents = "coins"; else if(roll < 0.7) mapDroneDrop.contents = "capsule"; else mapDroneDrop.contents = "potion_bundle";
+    document.getElementById("drone-status-txt").innerHTML = "🚨 DRONE DROP! Package landed at ["+rx+","+ry+"]!";
+    document.getElementById("drone-status-txt").style.color = "#e74c3c";
+  }
+}
+
+function processDroneCratePickup() {
+  mapDroneDrop.active = false; document.getElementById("drone-status-txt").innerHTML = "Drone Radar: Scanning airspace..."; document.getElementById("drone-status-txt").style.color = "#57cc99";
+  if(mapDroneDrop.contents === "coins") { var gold = Math.floor(Math.random() * 40) + 30; trainer.coins += gold; alert("📦 Crate: Claimed +" + gold + " Gold Coins!"); } 
+  else if(mapDroneDrop.contents === "potion_bundle") { trainer.potions += 2; trainer.boosts += 1; alert("📦 Crate: Unlocked 2x Potions & 1x Attack Booster!"); } 
+  else if(mapDroneDrop.contents === "capsule") {
+    var rollBot = botPool[Math.floor(Math.random() * botPool.length)];
+    trainer.myBots.push({ name: rollBot.name, type: rollBot.type, rarity: rollBot.rarity, lv: 3, xp: 0, nickname: "Drone " + rollBot.name, hpBonus: 0, atkBonus: 0, points: 2, stars: 1, equippedChip: "None", currentHpState: -1, paintJob: "None", auraEffect: "None", evolvedState: false });
+    alert("📦 Crate: Found a Level 3 " + rollBot.name + " Capsule!");
+  }
+  autoSaveGame(); update();
+}
+
+function handleArcadeBumping() { if (confirm("🎰 Welcome to the Endless Rank Arcade! Challenge a random mystery gauntlet round to build a prize win streak?")) { isArcadeMatch = true; isBountyMatch = false; isWildShrubMatch = false; startBattle(false, -1); } }
+
+function checkWildGrassEncounter(tileType) {
+  if (tileType !== 0) return; 
+  if (Math.random() < 0.15) { 
+    isWildShrubMatch = true; isBountyMatch = false; isArcadeMatch = false; isBossMatch = false;
+    alert("🌿 A wild rogue Stikbot jumped out of the rustling shrub walls!"); startBattle(false, -1);
+  }
+}
+
+function renderWorldMap() {
+  if (!ctx) return; ctx.clearRect(0, 0, canvas.width, canvas.height);
+  var nightMode = isItNightTime();
+  for (var r = 0; r < mapHeight; r++) {
+    for (var c = 0; c < mapWidth; c++) {
+      var tileType = mapGridArea1[r][c]; if (currentAreaName === "Beach Docks") tileType = mapGridArea2[r][c];
+      if (tileType === 3) ctx.fillStyle = nightMode ? "#0f172a" : "#1e272e"; 
+      else if (tileType === 1) ctx.fillStyle = nightMode ? "#475569" : "#718093"; 
+      else if (tileType === 2) ctx.fillStyle = nightMode ? "#ca8a04" : "#f1c40f"; 
+      else if (tileType === 4) ctx.fillStyle = nightMode ? "#1d4ed8" : "#2980b9"; 
+      else if (tileType === 5) ctx.fillStyle = nightMode ? "#d97706" : "#f3d19e"; 
+      else if (tileType === 6) ctx.fillStyle = nightMode ? "#a21caf" : "#9b59b6"; 
+      else ctx.fillStyle = nightMode ? "#15803d" : "#2ecc71"; 
+      ctx.fillRect(c * tileSize, r * tileSize, tileSize, tileSize);
+    }
+  }
+  for (var p = 0; p < activePickups.length; p++) {
+    var chest = activePickups[p]; if (!chest.collected) { if (chest.timeNeeded === "Night" && !nightMode) continue; ctx.fillStyle = chest.timeNeeded === "Night" ? "#9b59b6" : "#e67e22"; ctx.fillRect((chest.x * tileSize) + 3, (chest.y * tileSize) + 3, tileSize - 6, tileSize - 6); }
+  }
+  if (mapDroneDrop.active) { ctx.fillStyle = "#9b59b6"; ctx.fillRect((mapDroneDrop.x * tileSize) + 2, (mapDroneDrop.y * tileSize) + 2, tileSize - 4, tileSize - 4); ctx.fillStyle = "#fff"; ctx.fillRect((mapDroneDrop.x * tileSize) + 7, (mapDroneDrop.y * tileSize) + 2, 2, tileSize - 4); }
+  for (var i = 0; i < activeNpcTrainers.length; i++) {
+    var npc = activeNpcTrainers[i]; if (!npc.defeated) { ctx.fillStyle = npc.mode === "fight" ? "#e74c3c" : "#00cecb"; ctx.beginPath(); ctx.arc((npc.x * tileSize) + 8, (npc.y * tileSize) + 8, 6, 0, 2 * Math.PI); ctx.fill(); }
+  }
+  ctx.fillStyle = "#00d2d3"; ctx.fillRect((playerPos.x * tileSize) + 2, (playerPos.y * tileSize) + 2, tileSize - 4, tileSize - 4);
+}
+
+function movePlayer(dx, dy) {
+  if (inBattle || activeNpcTalk !== null) return;
+  trainer.gameHour = (trainer.gameHour + 1) % 24; 
+  stepCountTracker++; if(stepCountTracker >= 15) { stepCountTracker = 0; triggerDroneDrop(); }
+  
+  var nextX = playerPos.x + dx; var nextY = playerPos.y + dy;
+
+  if (currentAreaName === "City Center" && nextX >= mapWidth) {
+    currentAreaName = "Beach Docks"; activeWorldGrid = mapGridArea2; activePickups = pickupsArea2; activeNpcTrainers = npcsArea2; playerPos.x = 0; mapDroneDrop.active = false; alert("📍 Entering: Beach Docks Area"); autoSaveGame(); update(); return;
+  }
+  if (currentAreaName === "Beach Docks" && nextX < 0) {
+    currentAreaName = "City Center"; activeWorldGrid = mapGridArea1; activePickups = pickupsArea1; activeNpcTrainers = npcsArea1; playerPos.x = mapWidth - 1; mapDroneDrop.active = false; alert("📍 Entering: City Center"); autoSaveGame(); update(); return;
+  }
+
+  if (nextX >= 0 && nextX < mapWidth && nextY >= 0 && nextY < mapHeight) {
+    var targetTile = activeWorldGrid[nextY][nextX]; if (targetTile === 3 || targetTile === 4) return;
+    
+    if (targetTile !== 2 && targetTile !== 6) {
+      safeReturnPos.x = playerPos.x;
+      safeReturnPos.y = playerPos.y;
+    }
+
+    playerPos.x = nextX; playerPos.y = nextY;
+    
+    if (targetTile === 2) { handleStoreBumping(); }
+    if (targetTile === 6) { handleArcadeBumping(); }
+    if (mapDroneDrop.active && playerPos.x === mapDroneDrop.x && playerPos.y === mapDroneDrop.y) { processDroneCratePickup(); }
+    for (var p = 0; p < activePickups.length; p++) {
+      var chest = activePickups[p]; if (!chest.collected && chest.x === playerPos.x && chest.y === playerPos.y) { if (chest.timeNeeded === "Night" && !isItNightTime()) continue; chest.collected = true; processChestLoot(chest); autoSaveGame(); }
+    }
+    for (var i = 0; i < activeNpcTrainers.length; i++) {
+      var npc = activeNpcTrainers[i]; if (npc.x === playerPos.x && npc.y === playerPos.y) { triggerNpcDialogue(npc, i); }
+    }
+    checkWildGrassEncounter(targetTile);
+  }
+  renderWorldMap(); update();
+}
+
+function processChestLoot(chest) {
+  if (chest.type === "coins") { trainer.coins += chest.amount; alert("🎁 Chest: Got +" + chest.amount + " Gold!"); } 
+  else { trainer.potions++; alert("🎁 Chest: Grabbed 1x Potion!"); }
+  update();
+}
+
+/* --- DIALOGUE ENGINE --- */
+function triggerNpcDialogue(npc, index) {
+  activeNpcTalk = npc; activeNpcIndex = index; dialogueLineTracker = 0;
+  document.getElementById("npc-talk-window").style.display = "block"; document.getElementById("world-controls").style.display = "none"; document.getElementById("talk-controls").style.display = "block";
+  document.getElementById("npc-talk-title").innerHTML = npc.name; document.getElementById("npc-talk-text").innerHTML = npc.dialogue[0];
+  document.getElementById("talk-primary-action-btn").innerHTML = npc.dialogue.length > 1 ? "Next ▶" : "⚔️ FIGHT!";
+}
+
+function advanceDialogue() {
+  var npc = activeNpcTalk; dialogueLineTracker++;
+  if (dialogueLineTracker < npc.dialogue.length) {
+    document.getElementById("npc-talk-text").innerHTML = npc.dialogue[dialogueLineTracker];
+    if (dialogueLineTracker === npc.dialogue.length - 1) document.getElementById("talk-primary-action-btn").innerHTML = "⚔️ FIGHT!";
+  } else {
+    closeDialogueWindow(); isArcadeMatch = false; isBountyMatch = false; isWildShrubMatch = false; startBattle(false, activeNpcIndex);
+  }
+}
+function closeDialogueWindow() { activeNpcTalk = null; document.getElementById("npc-talk-window").style.display = "none"; document.getElementById("talk-controls").style.display = "none"; document.getElementById("world-controls").style.display = "block"; update(); }
+
+/* --- GACHA TOY MACHINE ROOM --- */
+function handleStoreBumping() {
+  document.getElementById("world-controls").style.display = "none";
+  document.getElementById("gacha-controls").style.display = "block";
+  document.getElementById("gacha-capsule").innerHTML = "📦";
+  document.getElementById("gacha-capsule").className = "capsule-prop";
+  document.getElementById("gacha-text").innerHTML = "Capsule Machine active. Ready to unbox?";
+  document.getElementById("gacha-roll-btn").disabled = false;
+}
+
+function closeGachaMenu() {
+  document.getElementById("gacha-controls").style.display = "none";
+  document.getElementById("world-controls").style.display = "block";
+  playerPos.x = safeReturnPos.x; playerPos.y = safeReturnPos.y;
+  update();
+}
+
+function rollBlindBoxCapsule() {
+  if (trainer.coins >= 10) {
+    trainer.coins -= 10;
+    document.getElementById("coins-display").innerHTML = trainer.coins;
+    
+    var capVisual = document.getElementById("gacha-capsule");
+    var txtVisual = document.getElementById("gacha-text");
+    var rollBtn = document.getElementById("gacha-roll-btn");
+    
+    rollBtn.disabled = true;
+    capVisual.innerHTML = "🥚";
+    capVisual.className = "capsule-prop shake-anim";
+    txtVisual.innerHTML = "Rolling capsule... cracking seal...";
+    txtVisual.style.color = "#fff";
+
+    setTimeout(function() {
+      capVisual.className = "capsule-prop";
+      capVisual.innerHTML = "🎉";
+      
+      var rollBot = botPool[Math.floor(Math.random() * botPool.length)];
+      trainer.myBots.push({ name: rollBot.name, type: rollBot.type, rarity: rollBot.rarity, lv: 1, xp: 0, nickname: rollBot.name, hpBonus: 0, atkBonus: 0, points: 0, stars: 1, equippedChip: "None", currentHpState: -1, paintJob: "None", auraEffect: "None", evolvedState: false });
+      
+      var rColor = rollBot.rarity === "Legendary" ? "#f1c40f" : (rollBot.rarity === "Rare" ? "#9b59b6" : "#2ecc71");
+      txtVisual.innerHTML = "<span style='color:" + rColor + "'>UNBOXED: " + rollBot.name + " (" + rollBot.rarity + ")!</span>";
+      rollBtn.disabled = false;
+      autoSaveGame();
+    }, 1500);
+    
+  } else {
+    alert("You need 10 gold coins to roll the capsule machine!");
+  }
+}
+
+/* --- DYNAMIC ASCII STIKBOT WIREFRAME MODEL GENERATOR --- */
+function loadAndDisplayModelViewer() {
+  document.getElementById("custom-controls").style.display = "none";
+  document.getElementById("model-viewer-controls").style.display = "block";
+  
+  var activeBot = trainer.myBots[trainer.activeBotIndex];
+  document.getElementById("world-visuals").style.display = "none";
+  document.getElementById("model-viewer-viewport").style.display = "block";
+  
+  document.getElementById("viewer-bot-name").innerHTML = activeBot.nickname;
+  document.getElementById("viewer-cosmetic-tags").innerHTML = "Paint: " + activeBot.paintJob + " | Aura: " + activeBot.auraEffect;
+  
+  var wireframeModel = 
+    "      [O] \n" +
+    "     --|-- \n" +
+    "    /  |  \\ \n" +
+    "       |   \n" +
+    "      / \\ \n" +
+    "     /   \\ ";
+    
+  var modelContainer = document.getElementById("ascii-model-frame");
+  modelContainer.innerHTML = wireframeModel;
+  
+  if(activeBot.paintJob === "Chrome") {
+    modelContainer.style.color = "#cbd5e1"; 
+    modelContainer.style.textShadow = "0 0 8px #fff";
+  } else if (activeBot.name === "GOLDEN TITAN") {
+    modelContainer.style.color = "#f1c40f"; 
+    modelContainer.style.textShadow = "0 0 8px #f39c12";
+  } else {
+    modelContainer.style.textShadow = "none";
+    if(activeBot.type === "Fire") modelContainer.style.color = "#e74c3c";
+    else if(activeBot.type === "Water") modelContainer.style.color = "#3498db";
+    else modelContainer.style.color = "#2ecc71";
+  }
+}
+
+function closeModelViewer() {
+  document.getElementById("model-viewer-viewport").style.display = "none";
+  document.getElementById("world-visuals").style.display = "block";
+  
+  document.getElementById("model-viewer-controls").style.display = "none";
+  document.getElementById("custom-controls").style.display = "block";
+}
+
+function update() {
+  document.getElementById("coins-display").innerHTML = trainer.coins;
+  document.getElementById("loc-tag").innerHTML = currentAreaName;
+  var displayHour = trainer.gameHour % 12; if(displayHour === 0) displayHour = 12;
+  var ampm = trainer.gameHour >= 12 ? " PM" : " AM";
+  document.getElementById("clock-tag").innerHTML = displayHour + ":00" + ampm;
+  document.getElementById("clock-tag").style.color = isItNightTime() ? "#9b59b6" : "#f1c40f";
+
+  var activeBot = trainer.myBots[trainer.activeBotIndex];
+  var typeIcon = activeBot.type === "Fire" ? "🔥" : activeBot.type === "Water" ? "💧" : "🌿";
+  
+  var prefix = ""; 
+  if(activeBot.evolvedState) {
+    if(activeBot.type === "Fire") prefix += "💥IGNITED ";
+    if(activeBot.type === "Water") prefix += "waves🌊SHATTERED ";
+    if(activeBot.type === "Leaf") prefix += "🌿ECLIPSED ";
+  }
+  if(activeBot.paintJob === "Chrome") prefix += "✨Chrome "; 
+  if(activeBot.auraEffect === "Cosmic") prefix += "🌟Cosmic ";
+  
+  var chipString = activeBot.equippedChip !== "None" ? " [" + activeBot.equippedChip + " Core]" : "";
+  document.getElementById("squad-mini-table").innerHTML = "<tr><td class='selected-bot-row'>🤖 Active: " + prefix + activeBot.nickname + " (Lv " + activeBot.lv + " " + typeIcon + ")" + chipString + "</td></tr>";
+  
+  var evoBtn = document.getElementById("evolve-action-btn");
+  if(evoBtn) evoBtn.style.display = (activeBot.lv >= 5 && !activeBot.evolvedState) ? "block" : "none";
+
+  var hofBtn = document.getElementById("hof-action-btn");
+  if(hofBtn) hofBtn.style.display = (activeBot.lv >= 5 && activeBot.stars >= 3 && activeBot.evolvedState) ? "block" : "none";
+
+  renderWorldMap();
+}
+
+/* --- MENUS --- */
+function openMenuSub() { document.getElementById("world-controls").style.display = "none"; document.getElementById("menu-controls").style.display = "block"; }
+function closeMenuSub() { document.getElementById("menu-controls").style.display = "none"; document.getElementById("world-controls").style.display = "block"; update(); }
+function openTourneyMenu() { document.getElementById("menu-controls").style.display = "none"; document.getElementById("tourney-controls").style.display = "block"; }
+function closeTourneyMenu() { document.getElementById("tourney-controls").style.display = "none"; document.getElementById("menu-controls").style.display = "block"; }
+function openShopMenu() { document.getElementById("menu-controls").style.display = "none"; document.getElementById("shop-controls").style.display = "block"; }
+function closeShopMenu() { document.getElementById("shop-controls").style.display = "none"; document.getElementById("menu-controls").style.display = "block"; update(); }
+function openCustomMenu() { document.getElementById("menu-controls").style.display = "none"; document.getElementById("custom-controls").style.display = "block"; update(); }
+function closeCustomMenu() { document.getElementById("custom-controls").style.display = "none"; document.getElementById("menu-controls").style.display = "block"; }
+function openCosmeticsMenu() { document.getElementById("custom-controls").style.display = "none"; document.getElementById("cosmetics-controls").style.display = "block"; }
+function closeCosmeticsMenu() { document.getElementById("custom-controls").style.display = "none"; document.getElementById("custom-controls").style.display = "block"; update(); }
+function openBountyMenu() { document.getElementById("menu-controls").style.display = "none"; document.getElementById("bounty-controls").style.display = "block"; }
+function closeBountyMenu() { document.getElementById("menu-controls").style.display = "none"; document.getElementById("menu-controls").style.display = "block"; }
+function openChipsMenu() { document.getElementById("custom-controls").style.display = "none"; document.getElementById("chips-controls").style.display = "block"; }
+function closeChipsMenu() { document.getElementById("chips-controls").style.display = "none"; document.getElementById("custom-controls").style.display = "block"; update(); }
+
+function openSynthesisPanel() {
+  document.getElementById("chips-controls").style.display = "none"; document.getElementById("synthesis-controls").style.display = "block";
+  var activeBot = trainer.myBots[trainer.activeBotIndex]; var txt = document.getElementById("synthesis-status-txt");
+  var vReady = (activeBot.evolvedState && activeBot.equippedChip === "Vampire"); var sReady = (activeBot.evolvedState && activeBot.equippedChip === "Shield");
+  if(!activeBot.evolvedState) {
+    txt.innerHTML = "A TARGET ERROR: Active figure must be fully evolved to level 5 to run modification fusion sequences!";
+    document.getElementById("synth-vamp-btn").disabled = true; document.getElementById("synth-shield-btn").disabled = true;
+  } else {
+    txt.innerHTML = "Target profile initialized. Vampire Core status: " + (vReady ? "READY" : "Missing") + " | Shield core status: " + (sReady ? "READY" : "Missing");
+    document.getElementById("synth-vamp-btn").disabled = !vReady; document.getElementById("synth-shield-btn").disabled = !sReady;
+  }
+}
+function closeSynthesisPanel() { document.getElementById("synthesis-controls").style.display = "none"; document.getElementById("chips-controls").style.display = "block"; }
+
+function synthesizeEvolvedChip(targetOverdriveVariant) {
+  var activeBot = trainer.myBots[trainer.activeBotIndex];
+  if (trainer.coins >= 20) { trainer.coins -= 20; activeBot.equippedChip = targetOverdriveVariant; alert("Synthesis SUCCESS! Chip firmware compiled into: " + targetOverdriveVariant); autoSaveGame(); openSynthesisPanel(); } 
+  else { alert("Need 20 coins!"); }
+}
+
+function openTrophyMenu() {
+  document.getElementById("menu-controls").style.display = "none"; document.getElementById("trophy-controls").style.display = "block";
+  var tHtml = ""; for(var i=0; i<trainer.hallOfFame.length; i++) { tHtml += "🏆 <b>" + trainer.hallOfFame[i] + "</b> - Masterpiece Legend Class<br>"; }
+  if(tHtml === "") tHtml = "The display case is empty. Max out a figure to induct them here!";
+  document.getElementById("trophy-list").innerHTML = tHtml;
+}
+function closeTrophyMenu() { document.getElementById("trophy-controls").style.display = "none"; document.getElementById("menu-controls").style.display = "block"; }
+
+function applyCosmetic(type) {
+  var activeBot = trainer.myBots[trainer.activeBotIndex];
+  if(type === 'paint') { if(activeBot.paintJob === "Chrome") { alert("Already chrome painted!"); return; } if(trainer.coins >= 15) { trainer.coins -= 15; activeBot.paintJob = "Chrome"; alert("Applied Chrome Paint! HP+10!"); } else { alert("Need 15 coins!"); } } 
+  else if(type === 'aura') { if(activeBot.auraEffect === "Cosmic") { alert("Already has cosmic aura!"); return; } if(trainer.coins >= 25) { trainer.coins -= 25; activeBot.auraEffect = "Cosmic"; alert("Triggered Cosmic Aura! ATK+2!"); } else { alert("Need 25 coins!"); } }
+  autoSaveGame(); update();
+}
+
+function installModificationChip(chipType) {
+  var activeBot = trainer.myBots[trainer.activeBotIndex]; if(activeBot.equippedChip === chipType) { alert("This chip core is already mounted!"); return; }
+  if(trainer.coins >= 10) { trainer.coins -= 10; activeBot.equippedChip = chipType; alert("Mod Chip Matrix Integrated!"); closeChipsMenu(); } 
+  else { alert("Need 10 coins!"); }
+  autoSaveGame(); update();
+}
+
+function startBountyBattle(bIdx) {
+  var bData = bountyBoardList[bIdx]; isBountyMatch = true; isArcadeMatch = false; isBossMatch = false; isWildShrubMatch = false; activeBountyIdx = bIdx;
+  for(var i=0; i<trainer.myBots.length; i++) { trainer.myBots[i].currentHpState = getBotMaxHp(trainer.myBots[i]); }
+  var currentBot = trainer.myBots[trainer.activeBotIndex]; playerMaxHP = getBotMaxHp(currentBot); playerCurHP = currentBot.currentHpState;
+  var targetLv = bData.baseLv > trainer.level ? bData.baseLv : trainer.level + 1;
+  activeEnemy = { name: "⭐ " + bData.name, type: bData.type, lv: targetLv }; enemyMaxHP = 80 + (targetLv * 15); enemyCurHP = enemyMaxHP;
+  document.getElementById("battle-header").innerHTML = "🎯 BOUNTY CONTRACT REMATCH"; setupBattleButtons(currentBot);
+  document.getElementById("bounty-controls").style.display = "none"; document.getElementById("battle-visuals").style.display = "block"; document.getElementById("battle-controls").style.display = "block";
+  updateHPBars();
+}
+
+function executeFigureEvolution() {
+  var activeBot = trainer.myBots[trainer.activeBotIndex]; if(activeBot.lv < 5 || activeBot.evolvedState) return;
+  if (confirm("🧬 Spend 30 Coins to evolve this figure? Opens a 4th skill slot!")) {
+    if(trainer.coins >= 30) { trainer.coins -= 30; activeBot.evolvedState = true; activeBot.hpBonus += 30; activeBot.atkBonus += 8; activeBot.stars += 2; alert("🧬 EVOLUTION COMPLETE!"); autoSaveGame(); closeCustomMenu(); } 
+    else { alert("Need 30 coins!"); }
+  }
+}
+
+function inductIntoHallOfFame() {
+  var activeBot = trainer.myBots[trainer.activeBotIndex]; if(activeBot.lv < 5 || activeBot.stars < 3 || !activeBot.evolvedState) return;
+  if (confirm("🏆 Ready to immortalize " + activeBot.nickname + "? Inducting them enters them into the permanent Trophy Room case and rewards you +100 Coins!")) {
+    trainer.hallOfFame.push(activeBot.nickname); trainer.coins += 100; trainer.myBots.splice(trainer.activeBotIndex, 1); trainer.activeBotIndex = 0;
+    if(trainer.myBots.length === 0) { trainer.myBots.push({ name: "Basic Red", type: "Fire", rarity: "Common", lv: 1, xp: 0, nickname: "New Legacy Red", hpBonus: 0, atkBonus: 0, points: 2, stars: 1, equippedChip: "None", currentHpState: -1, paintJob: "None", auraEffect: "None", evolvedState: false }); }
+    alert("🏆 INDUCTION SUCCESSFUL! Check the Trophy Case menu from your backpack map!"); autoSaveGame(); closeCustomMenu();
+  }
+}
+
+function openFusionMenu() {
+  document.getElementById("menu-controls").style.display = "none"; document.getElementById("fusion-controls").style.display = "block"; var fHtml = "";
+  for (var i = 0; i < trainer.myBots.length; i++) { if (i === trainer.activeBotIndex) continue; fHtml += '<button class="btn" style="background:#e74c3c;" onclick="executeFusion(' + i + ')">🔥 Sacrifice ' + trainer.myBots[i].nickname + '</button>'; }
+  if(fHtml === "") fHtml = "<p style='font-size:10px; padding:5px;'>No extra figures.</p>";
+  document.getElementById("fusion-list").innerHTML = fHtml;
+}
+function closeFusionMenu() { document.getElementById("fusion-controls").style.display = "none"; document.getElementById("menu-controls").style.display = "block"; }
+function executeFusion(targetIndex) { var activeBot = trainer.myBots[trainer.activeBotIndex]; if (activeBot.stars >= 5) return; activeBot.stars++; trainer.myBots.splice(targetIndex, 1); if (trainer.activeBotIndex > targetIndex) trainer.activeBotIndex--; autoSaveGame(); closeFusionMenu(); openMenuSub(); }
+function renameBot() { var activeBot = trainer.myBots[trainer.activeBotIndex]; var newName = prompt("Name:", activeBot.nickname); if (newName && newName.trim() !== "") { activeBot.nickname = newName; autoSaveGame(); update(); } }
+function upgradeStat(statType) { var activeBot = trainer.myBots[trainer.activeBotIndex]; if (activeBot.points > 0) { activeBot.points--; if (statType === 'hp') activeBot.hpBonus += 15; else if (statType === 'atk') activeBot.atkBonus += 3; autoSaveGame(); update(); } }
+function buyItem(itemType) { if (itemType === 'potion' && trainer.coins >= 15) { trainer.coins -= 15; trainer.potions++; } else if (itemType === 'boost' && trainer.coins >= 20) { trainer.coins -= 20; trainer.boosts++; } autoSaveGame(); update(); }
+
+/* --- COMBAT ENGINE RUNTIME WITH COOLDOWN BAR METRICS --- */
+var activeWildPoolBot = null; 
+
+function getBotMaxHp(botObj) { var starHpMultiplier = 1.0 + ((botObj.stars - 1) * 0.25); var baseHp = 70 + (botObj.lv * 15) + botObj.hpBonus; if(botObj.paintJob === "Chrome") baseHp += 10; return Math.floor(baseHp * starHpMultiplier); }
+
+function startBattle(bossMatch, identifierIndex) {
+  inBattle = true; isBossMatch = bossMatch; isAttackBoosted = false;
+  for(var i=0; i<trainer.myBots.length; i++) { trainer.myBots[i].currentHpState = getBotMaxHp(trainer.myBots[i]); }
+  
+  var currentBot = trainer.myBots[trainer.activeBotIndex]; playerMaxHP = getBotMaxHp(currentBot); playerCurHP = currentBot.currentHpState;
+  
+  if (isBossMatch) {
+    currentBossIndex = identifierIndex; var boss = tournamentBosses[identifierIndex]; activeEnemy = { name: boss.name, type: boss.type, lv: boss.lv }; enemyMaxHP = 60 + (boss.lv * 12) + boss.hpBonus;
+    document.getElementById("battle-header").innerHTML = "🏆 TOURNEY BOSS DUEL";
+  } else if (isArcadeMatch) {
+    var baseEnemy = botPool[Math.floor(Math.random() * botPool.length)]; var calcLv = (trainer.level) + Math.floor(trainer.arcadeStreak / 2);
+    activeEnemy = { name: "Arcade " + baseEnemy.name, type: baseEnemy.type, lv: calcLv }; enemyMaxHP = 50 + (calcLv * 14);
+    document.getElementById("battle-header").innerHTML = "🎰 ARCADE ROUND " + (trainer.arcadeStreak + 1);
+  } else if (isWildShrubMatch) {
+    activeWildPoolBot = botPool[Math.floor(Math.random() * botPool.length)]; var wildLv = trainer.level + (Math.random() < 0.3 ? 1 : 0);
+    activeEnemy = { name: "Wild " + activeWildPoolBot.name, type: activeWildPoolBot.type, lv: wildLv }; enemyMaxHP = 45 + (wildLv * 12);
+    document.getElementById("battle-header").innerHTML = "🌿 WILD SHRUB ENCOUNTER";
+  } else {
+    var baseEnemy = botPool[Math.floor(Math.random() * botPool.length)]; activeEnemy = { name: "Rival " + baseEnemy.name, type: baseEnemy.type, lv: trainer.level + Math.floor(Math.random() * 2) }; enemyMaxHP = 60 + (activeEnemy.lv * 12);
+    document.getElementById("battle-header").innerHTML = "⚔️ STANDARD MATCH";
+  }
+  enemyCurHP = enemyMaxHP;
+
+  setupBattleButtons(currentBot);
+  document.getElementById("world-visuals").style.display = "none"; document.getElementById("world-controls").style.display = "none"; document.getElementById("tourney-controls").style.display = "none";
+  document.getElementById("battle-visuals").style.display = "block"; document.getElementById("battle-controls").style.display = "block";
+  updateHPBars();
+}
+
+function setupBattleButtons(botObj) {
+  document.getElementById("p-battle-name").innerHTML = botObj.nickname; document.getElementById("player-bot-lv").innerHTML = botObj.lv;
+  document.getElementById("enemy-name").innerHTML = activeEnemy.name; document.getElementById("enemy-bot-lv").innerHTML = activeEnemy.lv;
+  var m = elementalMoves[botObj.type];
+  
+  document.getElementById("atk-btn-1").innerHTML = m[0].name + " (1x) [Instant]"; 
+  document.getElementById("atk-btn-2").innerHTML = m[1].name + " (1.4x) [⏱️1 Turn]"; 
+  document.getElementById("atk-btn-3").innerHTML = m[2].name + " (2x) [⏱️1 Turn]";
+  var fBtn = document.getElementById("atk-btn-4");
+  if(fBtn) fBtn.style.visibility = botObj.evolvedState ? "visible" : "hidden";
+  if(botObj.evolvedState) fBtn.innerHTML = m[3].name + " (3x) [⏱️2 Turns]";
+}
+
+function openMidBattleSwapMenu() {
+  document.getElementById("battle-controls").style.display = "none"; document.getElementById("battle-swap-controls").style.display = "block"; var swapHtml = "";
+  for(var i=0; i<trainer.myBots.length; i++) {
+    var b = trainer.myBots[i]; var maxH = getBotMaxHp(b);
+    if (b.currentHpState <= 0) swapHtml += '<button class="btn" style="background:#555; opacity:0.5;" disabled>❌ ' + b.nickname + ' (FAINTED)</button>';
+    else if (i === trainer.activeBotIndex) swapHtml += '<button class="btn" style="background:#2980b9;" disabled>👉 ' + b.nickname + ' (Fighting)</button>';
+    else swapHtml += '<button class="btn" style="background:#2ecc71;" onclick="executeMidBattleSwap(' + i + ')">🔄 Swap: ' + b.nickname + ' (' + b.currentHpState + '/' + maxH + ' HP)</button>';
+  }
+  document.getElementById("battle-swap-list").innerHTML = swapHtml;
+}
+
+function closeMidBattleSwapMenu() { document.getElementById("battle-swap-controls").style.display = "none"; document.getElementById("battle-controls").style.display = "block"; }
+function executeMidBattleSwap(targetIndex) { trainer.myBots[trainer.activeBotIndex].currentHpState = playerCurHP; trainer.activeBotIndex = targetIndex; var newBot = trainer.myBots[targetIndex]; playerMaxHP = getBotMaxHp(newBot); playerCurHP = newBot.currentHpState; setupBattleButtons(newBot); updateHPBars(); document.getElementById("battle-log").innerHTML = "Tagged in " + newBot.nickname + "! "; closeMidBattleSwapMenu(); enemyTurn(0, "Swap completed! ", 0); }
+function updateHPBars() { var pPct = (playerCurHP / playerMaxHP) * 100; var ePPct = (enemyCurHP / enemyMaxHP) * 100; document.getElementById("player-hp").style.width = (pPct > 0 ? pPct : 0) + "%"; document.getElementById("enemy-hp").style.width = (ePPct > 0 ? ePPct : 0) + "%"; }
+function checkEffectiveness(mType, tType) { if (mType === "Fire" && tType === "Leaf") return 2.0; if (mType === "Leaf" && tType === "Water") return 2.0; if (mType === "Water" && tType === "Fire") return 2.0; return 1.0; }
+
+function processSignatureMove(moveMultiplierWeight, turnCooldownPenalty) {
+  if (!inBattle) return;
+  var currentBot = trainer.myBots[trainer.activeBotIndex]; var mName = "Attack Strike"; var m = elementalMoves[currentBot.type];
+  if(moveMultiplierWeight === 1) mName = m[0].name; if(moveMultiplierWeight === 1.4) mName = m[1].name; if(moveMultiplierWeight === 2) mName = m[2].name; if(moveMultiplierWeight === 3) mName = m[3].name;
+
+  var starAtkMultiplier = 1.0 + ((currentBot.stars - 1) * 0.25);
+  var basePlayerDmg = 4 + (Math.floor(Math.random() * 8) + 2 + (currentBot.lv * 2) + currentBot.atkBonus); if(currentBot.auraEffect === "Cosmic") basePlayerDmg += 2;
+  
+  if(currentBot.equippedChip === "🩸 Vampire Overdrive Matrix" && playerCurHP === playerMaxHP) { basePlayerDmg += 10; }
+  basePlayerDmg = basePlayerDmg * starAtkMultiplier * moveMultiplierWeight;
+  
+  var pMult = checkEffectiveness(currentBot.type, activeEnemy.type); if (isAttackBoosted) pMult *= 1.5;
+  var finalPlayerDmg = Math.floor(basePlayerDmg * pMult); enemyCurHP -= finalPlayerDmg; updateHPBars();
+  var log = "Hit with " + mName + " (" + finalPlayerDmg + " DMG). ";
+  
+  if(currentBot.equippedChip === "Vampire") {
+    var lifestealAmount = Math.floor(finalPlayerDmg * 0.20); playerCurHP += lifestealAmount; if(playerCurHP > playerMaxHP) playerCurHP = playerMaxHP; updateHPBars(); log += " 🧛 Siphoned +" + lifestealAmount + " HP! ";
+  } else if (currentBot.equippedChip === "🩸 Vampire Overdrive Matrix") {
+    var overdriveLeech = Math.floor(finalPlayerDmg * 0.35); playerCurHP += overdriveLeech; if(playerCurHP > playerMaxHP) playerCurHP = playerMaxHP; updateHPBars(); log += " 🩸 Overdrive Leech +" + overdriveLeech + " HP! ";
+  }
+
+  isAttackBoosted = false; if (enemyCurHP <= 0) { handleVictory(); return; }
+  enemyTurn(finalPlayerDmg, log, turnCooldownPenalty);
+}
+
+function enemyTurn(lastPlayerDmg, attackLog, cooldownTurnsCount) {
+  var currentBot = trainer.myBots[trainer.activeBotIndex];
+  var totalEnemyStrikesCount = 1 + cooldownTurnsCount; var totalInflictedDmg = 0;
+  
+  for(var turnLoop=0; turnLoop < totalEnemyStrikesCount; turnLoop++) {
+    var baseEnemyDmg = Math.floor(Math.random() * 6) + 4 + (activeEnemy.lv * 2); var eMult = checkEffectiveness(activeEnemy.type, currentBot.type); var finalEnemyDmg = Math.floor(baseEnemyDmg * eMult);
+    if(currentBot.equippedChip === "Shield") { finalEnemyDmg -= 4; if(finalEnemyDmg < 1) finalEnemyDmg = 1; } 
+    else if (currentBot.equippedChip === "🌵 Thorn Spiked Aegis Shell") { finalEnemyDmg -= 4; if(finalEnemyDmg < 1) finalEnemyDmg = 1; enemyCurHP -= 5; }
+    totalInflictedDmg += finalEnemyDmg;
+  }
+
+  playerCurHP -= totalInflictedDmg; updateHPBars(); currentBot.currentHpState = playerCurHP;
+  var cooldownAlert = cooldownTurnsCount > 0 ? " [⏱️ Recovery delay triggered!]" : "";
+  document.getElementById("battle-log").innerHTML = attackLog + "Enemy struck " + totalEnemyStrikesCount + " time(s) doing " + totalInflictedDmg + " total DMG." + cooldownAlert;
+  
+  if (enemyCurHP <= 0) { handleVictory(); return; } 
+  if (playerCurHP <= 0) {
+    var anyLeft = false; for (var i = 0; i < trainer.myBots.length; i++) { if (trainer.myBots[i].currentHpState > 0) anyLeft = true; }
+    if (anyLeft) { alert("💥 " + currentBot.nickname + " passed out! Choose next squad member:"); openMidBattleSwapMenu(); } 
+    else { alert("💥 Defeated!"); trainer.arcadeStreak = 0; endBattle(); }
+  }
+}
+
+function handleVictory() {
+  var currentBot = trainer.myBots[trainer.activeBotIndex];
+  if (isBossMatch) { trainer.coins += tournamentBosses[currentBossIndex].reward; if (currentBossIndex === trainer.badges) trainer.badges++; alert("🏆 Tournament Boss Defeated!"); } 
+  else if (isArcadeMatch) { trainer.arcadeStreak++; var prizeMoney = 20 + (trainer.arcadeStreak * 10); trainer.coins += prizeMoney; alert("🎉 Arcade Win! Streak is now " + trainer.arcadeStreak + "! Earned +" + prizeMoney + " Coins!"); } 
+  else if (isBountyMatch) { var bountyObj = bountyBoardList[activeBountyIdx]; trainer.coins += bountyObj.payout; currentBot.xp += 60; alert("🎯 QUEST COMPLETE! Claimed +" + bountyObj.payout + " Coins!"); if (currentBot.xp >= 100) { currentBot.lv++; currentBot.xp = 0; currentBot.points += 2; } } 
+  else if (isWildShrubMatch) {
+    trainer.coins += 10; currentBot.xp += 40;
+    trainer.myBots.push({ name: activeWildPoolBot.name, type: activeWildPoolBot.type, rarity: activeWildPoolBot.rarity, lv: 1, xp: 0, nickname: "Wild " + activeWildPoolBot.name, hpBonus: 0, atkBonus: 0, points: 0, stars: 1, equippedChip: "None", currentHpState: -1, paintJob: "None", auraEffect: "None", evolvedState: false });
+    alert("🌿 VICTORY! You captured the wild " + activeWildPoolBot.name + "!");
+    if (currentBot.xp >= 100) { currentBot.lv++; currentBot.xp = 0; currentBot.points += 2; }
+  } else {
+    trainer.coins += (15 + (activeEnemy.lv * 3)); currentBot.xp += 50; if(activeNpcIndex !== -1 && activeNpcTrainers[activeNpcIndex]) { activeNpcTrainers[activeNpcIndex].defeated = true; }
+    var msg = "You Won!"; if (currentBot.xp >= 100) { currentBot.lv++; currentBot.xp = 0; currentBot.points += 2; } alert(msg);
+  }
+  autoSaveGame(); endBattle();
+}
+
+function openBattleItems() {
+  document.getElementById("battle-potions-qty").innerHTML = trainer.potions; document.getElementById("battle-boosts-qty").innerHTML = trainer.boosts;
+  document.getElementById("battle-controls").style.display = "none"; document.getElementById("battle-item-controls").style.display = "block";
+}
+function closeBattleItems() { document.getElementById("battle-item-controls").style.display = "none"; document.getElementById("battle-controls").style.display = "block"; }
+
+function useBattleItem(itemType) {
+  if (itemType === 'potion' && trainer.potions > 0) {
+    trainer.potions--; playerCurHP += Math.floor(playerMaxHP * 0.5); if (playerCurHP > playerMaxHP) playerCurHP = playerMaxHP; updateHPBars(); closeBattleItems(); enemyTurn(0, "Healed! ", 0);
+  } else if (itemType === 'boost' && trainer.boosts > 0) {
+    trainer.boosts--; isAttackBoosted = true; closeBattleItems();
+  }
+}
+
+function endBattle() {
+  inBattle = false;
+  document.getElementById("battle-visuals").style.display = "none"; document.getElementById("battle-controls").style.display = "none"; document.getElementById("battle-item-controls").style.display = "none";
+  document.getElementById("world-visuals").style.display = "block"; document.getElementById("world-controls").style.display = "block";
+  update();
+}
+</script>
+
+</body>
+</html>
